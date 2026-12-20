@@ -1,0 +1,13 @@
+{
+  "name": "assist-ai-chat",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Assist AI — hardened full-stack chat app with separate React frontend and Node.js backend",
+  "scripts": {
+    "install:all": "npm --prefix backend install && npm --prefix frontend install",
+    "dev:backend": "npm --prefix backend run dev",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "start:backend": "npm --prefix backend start",
+    "build:frontend": "npm --prefix frontend run build"
+  }
+}
