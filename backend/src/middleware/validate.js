@@ -7,7 +7,7 @@ const modelIdSchema = z
   .trim()
   .min(1)
   .max(64)
-  .regex(/^[a-zA-Z0-9._-]+$/, 'Invalid model identifier.');
+  .regex(/^[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)?$/, 'Invalid model identifier.');
 
 const uuidSchema = z.string().uuid('Invalid identifier format.');
 

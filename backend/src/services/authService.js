@@ -72,7 +72,7 @@ export function setAuthCookie(res, token) {
   res.cookie(config.authCookieName, token, {
     httpOnly: true,
     secure: config.cookieSecure,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     path: '/',
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
@@ -82,7 +82,7 @@ export function clearAuthCookie(res) {
   res.clearCookie(config.authCookieName, {
     httpOnly: true,
     secure: config.cookieSecure,
-    sameSite: 'lax',
+    sameSite: config.cookieSameSite,
     path: '/',
   });
 }

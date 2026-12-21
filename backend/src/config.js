@@ -95,24 +95,40 @@ export const DEFAULT_MODELS = [
   },
 ];
 
+function resolveCookieSameSite(cookieSecure) {
+  const raw = (process.env.COOKIE_SAMESITE || '').trim().toLowerCase();
+  if (raw === 'lax' || raw === 'strict' || raw === 'none') {
+    if (raw === 'none' && !cookieSecure) return 'lax';
+    return raw;
+  }
+  return cookieSecure ? 'none' : 'lax';
+}
+
+const cookieSecure = process.env.COOKIE_SECURE
+  ? process.env.COOKIE_SECURE === 'true'
+  : isProduction;
+
 export const config = {
   appName: 'Assist',
   isProduction,
   port: Math.min(65535, Math.max(1, Number(process.env.PORT) || 5000)),
   corsOrigins: (process.env.CORS_ORIGIN || 'http://localhost:5173')
     .split(',')
-    .map((o) => o.trim())
+    .map((o) => o.trim().replace(/\/+$/, ''))
     .filter((o) => o && o !== '*'), // Never allow wildcard with credentials: true
   jwtSecret: jwtConfig.secret,
   jwtSecretGenerated: jwtConfig.generated,
   jwtExpiresIn: (process.env.JWT_EXPIRES_IN || '7d').trim(),
   authCookieName: 'assist_session',
-  cookieSecure: process.env.COOKIE_SECURE
-    ? process.env.COOKIE_SECURE === 'true'
-    : isProduction,
+  cookieSecure,
+  cookieSameSite: resolveCookieSameSite(cookieSecure),
+
+
   xaiApiKey: (process.env.XAI_API_KEY || '').trim(),
   xaiBaseUrl: validateBaseUrl(process.env.XAI_BASE_URL),
   xaiModel: (process.env.XAI_MODEL || 'grok-4.7').trim(),
+  mongodbUri: (process.env.MONGODB_URI || '').trim(),
+  mongodbDbName: (process.env.MONGODB_DB_NAME || '').trim(),
   systemPrompt: (process.env.SYSTEM_PROMPT || DEFAULT_SYSTEM_PROMPT).trim(),
   limits: {
     jsonBodyLimit: '100kb',

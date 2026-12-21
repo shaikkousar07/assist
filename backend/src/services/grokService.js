@@ -68,15 +68,22 @@ export async function fetchAvailableModels() {
       .filter(
         (id) =>
           typeof id === 'string' &&
-          /^[a-zA-Z0-9._-]+$/.test(id) &&
-          id.startsWith('grok') &&
+          /^[a-zA-Z0-9._-]+(?:\/[a-zA-Z0-9._-]+)?$/.test(id) &&
+          (config.xaiBaseUrl.includes('api.x.ai') ? id.startsWith('grok') : true) &&
+          !id.toLowerCase().includes('whisper') &&
+          !id.toLowerCase().includes('orpheus') &&
+          !id.toLowerCase().includes('prompt-guard') &&
+          !id.toLowerCase().includes('safeguard') &&
+          !id.toLowerCase().includes('tts') &&
+          !id.toLowerCase().includes('audio') &&
+
           !id.includes('image') &&
           !id.includes('video') &&
           !id.includes('embed')
       )
       .map((id) => ({
         id,
-        label: defaultMeta.get(id)?.label || formatModelLabel(id),
+        label: defaultMeta.get(id)?.label || formatModelLabel(id.split('/').pop()),
         description: defaultMeta.get(id)?.description || 'Assist AI model',
       }));
 

@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { config, isApiKeyConfigured } from '../config.js';
+import { getDbStatus } from '../db/mongo.js';
 
 const router = Router();
 
@@ -10,6 +11,7 @@ router.get('/', (_req, res) => {
     service: 'assist-api',
     apiKeyConfigured: isApiKeyConfigured(),
     defaultModel: config.xaiModel,
+    database: getDbStatus(),
     timestamp: new Date().toISOString(),
   });
 });

@@ -46,6 +46,7 @@ router.post('/conversations', validateBody(createConversationSchema), async (req
   try {
     const { title, model } = req.validatedBody;
     const conversation = await createConversationForUser(req.user.id, {
+      ownerName: req.user.name,
       title: title || 'New chat',
       model: model || config.xaiModel,
     });
@@ -193,6 +194,7 @@ router.post('/chat', chatLimiter, validateBody(chatSchema), async (req, res) => 
         return res.status(404).json({ error: 'Conversation not found.' });
       }
       conversation = await createConversationForUser(ownerId, {
+        ownerName: req.user.name,
         title: generateTitleFromPrompt(sanitizedMessage),
         model: selectedModel,
       });
@@ -228,6 +230,7 @@ router.post('/chat', chatLimiter, validateBody(chatSchema), async (req, res) => 
         });
       }
       userMessage = await addMessageForUser(conversation.id, ownerId, {
+        ownerName: req.user.name,
         role: 'user',
         content: sanitizedMessage,
         model: selectedModel,
