@@ -68,23 +68,28 @@ export function verifyAuthToken(token) {
   });
 }
 
-export function setAuthCookie(res, token) {
-  res.cookie(config.authCookieName, token, {
+function getAuthCookieOptions() {
+  const options = {
     httpOnly: true,
     secure: config.cookieSecure,
     sameSite: config.cookieSameSite,
     path: '/',
+  };
+  if (config.cookieSameSite === 'none' && config.cookieSecure) {
+    options.partitioned = true;
+  }
+  return options;
+}
+
+export function setAuthCookie(res, token) {
+  res.cookie(config.authCookieName, token, {
+    ...getAuthCookieOptions(),
     maxAge: 7 * 24 * 60 * 60 * 1000,
   });
 }
 
 export function clearAuthCookie(res) {
-  res.clearCookie(config.authCookieName, {
-    httpOnly: true,
-    secure: config.cookieSecure,
-    sameSite: config.cookieSameSite,
-    path: '/',
-  });
+  res.clearCookie(config.authCookieName, getAuthCookieOptions());
 }
 
 export async function registerUser({ name, email, password }) {

@@ -90,6 +90,7 @@ async function start() {
       const dbStatus = getDbStatus();
       console.log(`${config.appName} backend listening on http://localhost:${config.port}`);
       console.log(`  Environment: ${config.isProduction ? 'production' : 'development'}`);
+      console.log(`  Trust proxy: ${config.trustProxy}`);
       console.log(`  Allowed CORS origins: ${config.corsOrigins.join(', ')}`);
       console.log(`  Default model: ${config.xaiModel}`);
       console.log(`  XAI_API_KEY: ${isApiKeyConfigured() ? 'configured' : 'NOT configured'}`);

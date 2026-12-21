@@ -1,7 +1,34 @@
 const API_BASE = (import.meta.env.VITE_API_BASE_URL || '').replace(/\/+$/, '');
+const AUTH_TOKEN_KEY = 'assist_auth_token';
 
 function apiUrl(path) {
   return `${API_BASE}${path}`;
+}
+
+function getAuthToken() {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) || '';
+  } catch {
+    return '';
+  }
+}
+
+function setAuthToken(token) {
+  try {
+    if (typeof token === 'string' && token.length > 0) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearAuthToken() {
+  try {
+    localStorage.removeItem(AUTH_TOKEN_KEY);
+  } catch {
+    // ignore storage errors
+  }
 }
 
 let unauthorizedHandler = null;
@@ -11,12 +38,17 @@ export function setUnauthorizedHandler(fn) {
 }
 
 async function apiFetch(path, options = {}) {
+  const token = getAuthToken();
+  const headers = {
+    ...(options.headers || {}),
+  };
+  if (token && !headers.Authorization) {
+    headers.Authorization = `Bearer ${token}`;
+  }
   return fetch(apiUrl(path), {
     ...options,
     credentials: 'include',
-    headers: {
-      ...(options.headers || {}),
-    },
+    headers,
   });
 }
 
@@ -28,8 +60,11 @@ async function handleJsonResponse(res, { notifyUnauthorized = true } = {}) {
     data = null;
   }
   if (!res.ok) {
-    if (res.status === 401 && notifyUnauthorized && unauthorizedHandler) {
-      unauthorizedHandler();
+    if (res.status === 401) {
+      clearAuthToken();
+      if (notifyUnauthorized && unauthorizedHandler) {
+        unauthorizedHandler();
+      }
     }
     const message = data?.error || data?.message || `Request failed (${res.status})`;
     const err = new Error(message);
@@ -56,7 +91,9 @@ export async function registerAccount({ name, email, password }) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ name, email, password }),
   });
-  return handleJsonResponse(res, { notifyUnauthorized: false });
+  const data = await handleJsonResponse(res, { notifyUnauthorized: false });
+  if (data?.token) setAuthToken(data.token);
+  return data;
 }
 
 export async function loginAccount({ email, password }) {
@@ -65,12 +102,18 @@ export async function loginAccount({ email, password }) {
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ email, password }),
   });
-  return handleJsonResponse(res, { notifyUnauthorized: false });
+  const data = await handleJsonResponse(res, { notifyUnauthorized: false });
+  if (data?.token) setAuthToken(data.token);
+  return data;
 }
 
 export async function logoutAccount() {
-  const res = await apiFetch('/api/auth/logout', { method: 'POST' });
-  return handleJsonResponse(res, { notifyUnauthorized: false });
+  try {
+    const res = await apiFetch('/api/auth/logout', { method: 'POST' });
+    return await handleJsonResponse(res, { notifyUnauthorized: false });
+  } finally {
+    clearAuthToken();
+  }
 }
 
 export async function fetchModels() {
@@ -153,8 +196,11 @@ export async function streamChat({
   });
 
   if (!res.ok) {
-    if (res.status === 401 && unauthorizedHandler) {
-      unauthorizedHandler();
+    if (res.status === 401) {
+      clearAuthToken();
+      if (unauthorizedHandler) {
+        unauthorizedHandler();
+      }
     }
     let messageText = `Chat request failed (${res.status})`;
     let code = null;

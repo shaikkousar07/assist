@@ -3,15 +3,15 @@ import { verifyAuthToken } from '../services/authService.js';
 import { findUserById, toPublicUser } from '../services/userStore.js';
 
 function extractToken(req) {
-  const cookieToken = req.cookies?.[config.authCookieName];
-  if (typeof cookieToken === 'string' && cookieToken.length > 0) {
-    return cookieToken;
-  }
-
   const authHeader = req.headers.authorization;
   if (typeof authHeader === 'string' && authHeader.startsWith('Bearer ')) {
     const bearer = authHeader.slice(7).trim();
     if (bearer) return bearer;
+  }
+
+  const cookieToken = req.cookies?.[config.authCookieName];
+  if (typeof cookieToken === 'string' && cookieToken.length > 0) {
+    return cookieToken;
   }
 
   return null;
