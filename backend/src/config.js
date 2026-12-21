@@ -106,10 +106,12 @@ function resolveCookieSameSite(cookieSecure) {
 
 function resolveTrustProxy() {
   const raw = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+  if (/^\d+$/.test(raw)) return Number(raw);
+  // Render always sits behind a reverse proxy; ignore accidental TRUST_PROXY=false from .env.example
+  if (process.env.RENDER === 'true') return 1;
   if (raw === 'true') return 1;
   if (raw === 'false') return false;
-  if (/^\d+$/.test(raw)) return Number(raw);
-  return process.env.RENDER === 'true' || isProduction ? 1 : false;
+  return isProduction ? 1 : false;
 }
 
 const cookieSecure = process.env.COOKIE_SECURE
