@@ -15,7 +15,7 @@ export const securityHeaders = helmet({
     },
   },
   crossOriginEmbedderPolicy: false,
-  crossOriginResourcePolicy: { policy: 'same-site' },
+  crossOriginResourcePolicy: { policy: 'cross-origin' },
   hsts: config.isProduction
     ? { maxAge: 31536000, includeSubDomains: true, preload: true }
     : false,

@@ -2,6 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import cookieParser from 'cookie-parser';
 import { config, isApiKeyConfigured } from './config.js';
+import { connectMongo, getDbStatus } from './db/mongo.js';
 import {
   globalErrorHandler,
   jsonErrorHandler,
@@ -82,15 +83,29 @@ app.use((req, res) => {
 // Centralized secret-redacting error handler
 app.use(globalErrorHandler);
 
-app.listen(config.port, () => {
-  console.log(`${config.appName} backend listening on http://localhost:${config.port}`);
-  console.log(`  Environment: ${config.isProduction ? 'production' : 'development'}`);
-  console.log(`  Allowed CORS origins: ${config.corsOrigins.join(', ')}`);
-  console.log(`  Default model: ${config.xaiModel}`);
-  console.log(`  XAI_API_KEY: ${isApiKeyConfigured() ? 'configured' : 'NOT configured'}`);
-  if (config.jwtSecretGenerated) {
-    console.warn(
-      '  JWT_SECRET: using ephemeral dev secret (set a 32+ char JWT_SECRET in backend/.env for persistent sessions)'
-    );
+async function start() {
+  try {
+    const dbResult = await connectMongo();
+    app.listen(config.port, () => {
+      const dbStatus = getDbStatus();
+      console.log(`${config.appName} backend listening on http://localhost:${config.port}`);
+      console.log(`  Environment: ${config.isProduction ? 'production' : 'development'}`);
+      console.log(`  Allowed CORS origins: ${config.corsOrigins.join(', ')}`);
+      console.log(`  Default model: ${config.xaiModel}`);
+      console.log(`  XAI_API_KEY: ${isApiKeyConfigured() ? 'configured' : 'NOT configured'}`);
+      console.log(
+        `  Database: ${dbStatus.engine}${dbResult.dbName ? ` (${dbResult.dbName})` : ''}`
+      );
+      if (config.jwtSecretGenerated) {
+        console.warn(
+          '  JWT_SECRET: using ephemeral dev secret (set a 32+ char JWT_SECRET in backend/.env for persistent sessions)'
+        );
+      }
+    });
+  } catch (err) {
+    console.error('Failed to start backend (database connection error):', err.message);
+    process.exit(1);
   }
-});
+}
+
+start();

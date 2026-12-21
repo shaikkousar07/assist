@@ -2,6 +2,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { isMongoEnabled } from '../db/mongo.js';
+import { UserModel } from '../models/User.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../../data');
@@ -45,6 +47,21 @@ function persist() {
   return writeQueue;
 }
 
+function normalizeUserRecord(doc) {
+  if (!doc) return null;
+  return {
+    id: doc.id,
+    name: doc.name,
+    email: doc.email,
+    passwordHash: doc.passwordHash,
+    role: doc.role || 'user',
+    failedLoginAttempts: doc.failedLoginAttempts || 0,
+    lockedUntil: doc.lockedUntil ? new Date(doc.lockedUntil).toISOString() : null,
+    createdAt: doc.createdAt ? new Date(doc.createdAt).toISOString() : new Date().toISOString(),
+    updatedAt: doc.updatedAt ? new Date(doc.updatedAt).toISOString() : new Date().toISOString(),
+  };
+}
+
 export function toPublicUser(user) {
   if (!user) return null;
   return {
@@ -52,24 +69,57 @@ export function toPublicUser(user) {
     name: user.name,
     email: user.email,
     role: user.role || 'user',
-    createdAt: user.createdAt,
+    createdAt: user.createdAt ? new Date(user.createdAt).toISOString() : undefined,
   };
 }
 
 export async function findUserByEmail(email) {
-  const users = await ensureUsersLoaded();
   const normalized = String(email || '').trim().toLowerCase();
+  if (isMongoEnabled()) {
+    const doc = await UserModel.findOne({ email: normalized }).lean();
+    return normalizeUserRecord(doc);
+  }
+  const users = await ensureUsersLoaded();
   return users.find((u) => u.email === normalized) || null;
 }
 
 export async function findUserById(id) {
+  if (isMongoEnabled()) {
+    const doc = await UserModel.findOne({ id }).lean();
+    return normalizeUserRecord(doc);
+  }
   const users = await ensureUsersLoaded();
   return users.find((u) => u.id === id) || null;
 }
 
 export async function createUser({ name, email, passwordHash }) {
-  const users = await ensureUsersLoaded();
   const normalizedEmail = String(email).trim().toLowerCase();
+  const trimmedName = String(name).trim();
+
+  if (isMongoEnabled()) {
+    try {
+      const created = await UserModel.create({
+        id: crypto.randomUUID(),
+        name: trimmedName,
+        email: normalizedEmail,
+        passwordHash,
+        role: 'user',
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+      });
+      return toPublicUser(created.toObject());
+    } catch (err) {
+      if (err?.code === 11000) {
+        const dup = new Error('An account with this email already exists.');
+        dup.status = 409;
+        dup.code = 'EMAIL_EXISTS';
+        throw dup;
+      }
+      throw err;
+    }
+  }
+
+  const users = await ensureUsersLoaded();
   if (users.some((u) => u.email === normalizedEmail)) {
     const err = new Error('An account with this email already exists.');
     err.status = 409;
@@ -80,7 +130,7 @@ export async function createUser({ name, email, passwordHash }) {
   const now = new Date().toISOString();
   const user = {
     id: crypto.randomUUID(),
-    name: String(name).trim(),
+    name: trimmedName,
     email: normalizedEmail,
     passwordHash,
     role: 'user',
@@ -96,6 +146,18 @@ export async function createUser({ name, email, passwordHash }) {
 }
 
 export async function recordFailedLogin(userId, maxFailures, lockoutMs) {
+  if (isMongoEnabled()) {
+    const doc = await UserModel.findOne({ id: userId });
+    if (!doc) return;
+    doc.failedLoginAttempts = (doc.failedLoginAttempts || 0) + 1;
+    if (doc.failedLoginAttempts >= maxFailures) {
+      doc.lockedUntil = new Date(Date.now() + lockoutMs);
+      doc.failedLoginAttempts = 0;
+    }
+    await doc.save();
+    return;
+  }
+
   const users = await ensureUsersLoaded();
   const user = users.find((u) => u.id === userId);
   if (!user) return;
@@ -110,6 +172,14 @@ export async function recordFailedLogin(userId, maxFailures, lockoutMs) {
 }
 
 export async function clearFailedLogins(userId) {
+  if (isMongoEnabled()) {
+    await UserModel.updateOne(
+      { id: userId, $or: [{ failedLoginAttempts: { $gt: 0 } }, { lockedUntil: { $ne: null } }] },
+      { $set: { failedLoginAttempts: 0, lockedUntil: null } }
+    );
+    return;
+  }
+
   const users = await ensureUsersLoaded();
   const user = users.find((u) => u.id === userId);
   if (!user) return;

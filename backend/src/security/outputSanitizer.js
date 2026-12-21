@@ -2,9 +2,11 @@ import { config } from '../config.js';
 
 const SECRET_PATTERNS = [
   /\bxai-[A-Za-z0-9_-]{8,}\b/g,
+  /\bgsk_[A-Za-z0-9_-]{12,}\b/g,
   /\bgrok_[A-Za-z0-9_-]{12,}\b/g,
   /\bsk-[A-Za-z0-9_-]{12,}\b/g,
   /\bBearer\s+[A-Za-z0-9._~+/=-]{12,}\b/gi,
+  /\bmongodb(?:\+srv)?:\/\/[^\s'"]+/gi,
   /\beyJ[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}\b/g, // JWT
 ];
 
@@ -20,6 +22,9 @@ export function redactSecrets(input) {
   }
   if (config.jwtSecret && config.jwtSecret.length >= 12) {
     text = text.split(config.jwtSecret).join('[REDACTED_SECRET]');
+  }
+  if (config.mongodbUri && config.mongodbUri.length >= 10) {
+    text = text.split(config.mongodbUri).join('[REDACTED_DB_URI]');
   }
 
   for (const pattern of SECRET_PATTERNS) {

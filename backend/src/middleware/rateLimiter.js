@@ -1,4 +1,4 @@
-import { ipKeyGenerator, rateLimit } from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { config } from '../config.js';
 
 function jsonRateLimitHandler(message) {
@@ -32,6 +32,6 @@ export const chatLimiter = rateLimit({
   limit: config.rateLimit.chatMax,
   standardHeaders: 'draft-7',
   legacyHeaders: false,
-  keyGenerator: (req) => req.user?.id || ipKeyGenerator(req.ip),
+  keyGenerator: (req) => req.user?.id || req.ip || 'unknown',
   handler: jsonRateLimitHandler('Message rate limit exceeded. Please wait a moment before sending another message.'),
 });
