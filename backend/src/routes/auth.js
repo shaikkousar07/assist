@@ -17,7 +17,7 @@ router.post('/register', authLimiter, validateBody(registerSchema), async (req, 
     const { name, email, password } = req.validatedBody;
     const { user, token } = await registerUser({ name, email, password });
     setAuthCookie(res, token);
-    res.status(201).json({ user });
+    res.status(201).json({ user, token });
   } catch (err) {
     if (err.code === 'EMAIL_EXISTS') {
       return res.status(409).json({ error: err.message, code: err.code });
@@ -31,7 +31,7 @@ router.post('/login', authLimiter, validateBody(loginSchema), async (req, res, n
     const { email, password } = req.validatedBody;
     const { user, token } = await authenticateUser({ email, password });
     setAuthCookie(res, token);
-    res.json({ user });
+    res.json({ user, token });
   } catch (err) {
     if (err.code === 'INVALID_CREDENTIALS' || err.code === 'ACCOUNT_LOCKED') {
       return res.status(err.status || 401).json({ error: err.message, code: err.code });

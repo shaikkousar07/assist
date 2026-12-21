@@ -104,6 +104,14 @@ function resolveCookieSameSite(cookieSecure) {
   return cookieSecure ? 'none' : 'lax';
 }
 
+function resolveTrustProxy() {
+  const raw = (process.env.TRUST_PROXY || '').trim().toLowerCase();
+  if (raw === 'true') return 1;
+  if (raw === 'false') return false;
+  if (/^\d+$/.test(raw)) return Number(raw);
+  return process.env.RENDER === 'true' || isProduction ? 1 : false;
+}
+
 const cookieSecure = process.env.COOKIE_SECURE
   ? process.env.COOKIE_SECURE === 'true'
   : isProduction;
@@ -148,7 +156,7 @@ export const config = {
     chatWindowMs: 60 * 1000,
     chatMax: Number(process.env.RATE_LIMIT_CHAT_MAX) || 20,
   },
-  trustProxy: process.env.TRUST_PROXY === 'true' ? 1 : false,
+  trustProxy: resolveTrustProxy(),
 };
 
 export function isApiKeyConfigured() {

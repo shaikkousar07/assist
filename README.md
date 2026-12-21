@@ -85,7 +85,7 @@ chat/
 3. Run `npm run dev:backend` and `npm run dev:frontend` in separate terminals.
 4. Open [http://localhost:5173](http://localhost:5173), create an account, and start chatting.
 
-## Deployment (Render + Vercel)
+## Deployment (Render + Netlify)
 
 ### 1. Deploy Backend on Render
 1. Push your repo to GitHub and create a new **Blueprint** (uses [`render.yaml`](./render.yaml)) or **Web Service** pointing to `backend/`.
@@ -94,29 +94,33 @@ chat/
    - **Build Command:** `npm install`
    - **Start Command:** `npm start`
    - **Health Check Path:** `/api/health`
+   - **Node Version:** `22` (matches `engines.node >=20.19.0` required by Mongoose 9)
 3. Set environment variables:
    - `NODE_ENV=production`
    - `TRUST_PROXY=true`
    - `COOKIE_SECURE=true`
-   - `COOKIE_SAMESITE=none` *(required for cross-site Vercel → Render cookies)*
+   - `COOKIE_SAMESITE=none` *(required for cross-site Netlify → Render cookies)*
    - `JWT_SECRET` *(32+ random chars; auto-generated via Blueprint)*
-   - `CORS_ORIGIN=https://<your-vercel-app>.vercel.app` *(no trailing slash; comma-separate multiple origins)*
+   - `CORS_ORIGIN=https://<your-netlify-site>.netlify.app` *(no trailing slash; comma-separate multiple origins)*
    - `XAI_API_KEY` *(your Groq or xAI API key)*
    - `XAI_BASE_URL` *(e.g. `https://api.groq.com/openai/v1` for Groq or `https://api.x.ai/v1` for xAI)*
    - `XAI_MODEL` *(e.g. `openai/gpt-oss-120b`)*
    - `MONGODB_URI` *(your MongoDB Atlas connection string)*
    - `MONGODB_DB_NAME=assist_chat`
 
-### 2. Deploy Frontend on Vercel
-1. Import the GitHub repository in Vercel.
-2. Settings (configured via [`frontend/vercel.json`](./frontend/vercel.json)):
-   - **Root Directory:** `frontend`
-   - **Framework Preset:** `Vite`
+### 2. Deploy Frontend on Netlify
+1. Import the GitHub repository in Netlify.
+2. Settings are pre-configured via [`netlify.toml`](./netlify.toml) (plus [`frontend/public/_redirects`](./frontend/public/_redirects) and [`frontend/public/_headers`](./frontend/public/_headers) if you set the Base directory to `frontend` manually):
+   - **Base Directory:** `frontend`
    - **Build Command:** `npm run build`
-   - **Output Directory:** `dist`
-3. Set environment variable:
+   - **Publish Directory:** `dist`
+   - **Node Version:** `22`
+3. Set environment variable in Netlify (**Site configuration → Environment variables**):
    - `VITE_API_BASE_URL=https://<your-render-service>.onrender.com` *(no trailing slash)*
-4. Deploy, then make sure Render's `CORS_ORIGIN` matches your final Vercel URL.
+4. Deploy (or trigger a redeploy after setting `VITE_API_BASE_URL` since Vite bakes it into the build).
+5. Copy your final Netlify URL and set it as `CORS_ORIGIN` on Render.
+
+> If you prefer Vercel for the frontend instead, [`frontend/vercel.json`](./frontend/vercel.json) is also included.
 
 ### Notes on MongoDB Atlas
 - In Atlas **Network Access**, allow Render's outbound IPs (or `0.0.0.0/0` for starter deployments).
